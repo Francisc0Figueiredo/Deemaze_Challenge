@@ -51,7 +51,6 @@ export default function App() {
                 </View>
             </SafeAreaView>
 
-            {/* Botões: shutter centrado (círculo vazio) + retweet só ícone à direita */}
             <View style={styles.buttonContainer}>
                 <TouchableOpacity
                     style={styles.cameraButton}
@@ -59,7 +58,6 @@ export default function App() {
                     accessibilityRole="button"
                     accessibilityLabel="Tirar fotografia"
                 >
-                    {/* sem ícone no interior — círculo vazio */}
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -123,7 +121,7 @@ const styles = StyleSheet.create({
         bottom: 64,
         left: 0,
         right: 0,
-        alignItems: 'center', // centra o shutter
+        alignItems: 'center',
         justifyContent: 'center',
     },
     cameraButton: {

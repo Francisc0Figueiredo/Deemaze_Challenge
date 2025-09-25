@@ -6,16 +6,10 @@ export default async function onShare() {
         if (!(await Sharing.isAvailableAsync())) {
             throw new Error("Sharing não está disponível neste dispositivo.");
         }
-
-        // resolve o asset embutido e garante que ele exista localmente
         const asset = Asset.fromModule(require("../assets/images/teste.jpg"));
-        await asset.downloadAsync(); // preenche asset.localUri
+        await asset.downloadAsync();
 
-        const uri = asset.localUri ?? asset.uri; // caminho file:// local
-
-        // opcional: copiar para um nome fixo
-        // const dest = (FileSystem.cacheDirectory ?? FileSystem.documentDirectory) + "teste.jpg";
-        // await FileSystem.copyAsync({ from: uri, to: dest });
+        const uri = asset.localUri ?? asset.uri;
 
         await Sharing.shareAsync(uri, { mimeType: "image/jpeg" });
         console.log("enviado com sucesso!");

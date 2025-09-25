@@ -1,3 +1,4 @@
+// SearchScreen.tsx
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     ActivityIndicator,
@@ -11,9 +12,20 @@ import {
     TextInput,
     View,
 } from 'react-native';
-import {SafeAreaProvider} from "react-native-safe-area-context";
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import Constants from 'expo-constants';
 
-const UNSPLASH_ACCESS_KEY = 'lf5KVdcoGu-ssBBCyYobKdar7HC33vEwErcjV_edyvs';
+const UNSPLASH_ACCESS_KEY =
+    process.env.EXPO_PUBLIC_UNSPLASH_ACCESS_KEY ||
+    (Constants?.expoConfig?.extra as any)?.UNSPLASH_ACCESS_KEY ||
+    '';
+
+if (!UNSPLASH_ACCESS_KEY) {
+    console.warn(
+        '[Unsplash] Falta a chave de acesso. Define EXPO_PUBLIC_UNSPLASH_ACCESS_KEY no .env ' +
+        'ou UNSPLASH_ACCESS_KEY em extra no app.config.'
+    );
+}
 
 interface UnsplashUser {
     name: string;
@@ -45,9 +57,10 @@ interface UnsplashSearchResponse {
     total_pages: number;
     results: UnsplashPhoto[];
 }
+
 const searchUnsplash = async (
     query: string,
-    signal?: AbortSignal,
+    signal?: AbortSignal
 ): Promise<UnsplashPhoto[]> => {
     if (!query.trim()) return [];
 
@@ -58,7 +71,8 @@ const searchUnsplash = async (
         client_id: UNSPLASH_ACCESS_KEY,
     });
 
-    const res = await fetch(`https://api.unsplash.com/search/photos?${params.toString()}`,
+    const res = await fetch(
+        `https://api.unsplash.com/search/photos?${params.toString()}`,
         { signal }
     );
 
@@ -90,7 +104,11 @@ const SearchBar: React.FC<{
                 returnKeyType="search"
             />
             {value.length > 0 && (
-                <Pressable accessibilityRole="button" onPress={onClear} style={styles.clearBtn}>
+                <Pressable
+                    accessibilityRole="button"
+                    onPress={onClear}
+                    style={styles.clearBtn}
+                >
                     <Text style={styles.clearTxt}>×</Text>
                 </Pressable>
             )}
@@ -99,18 +117,20 @@ const SearchBar: React.FC<{
 };
 
 const PhotoItem: React.FC<{ item: UnsplashPhoto }> = ({ item }) => {
-    const ratio = item.width && item.height ? item.width / item.height : 1.5;
+    const ratio =
+        item.width && item.height ? item.width / item.height : 1.5;
 
     const handleShare = async () => {
         try {
-            const title = item.alt_description || item.description || 'Foto no Unsplash';
+            const title =
+                item.alt_description || item.description || 'Foto no Unsplash';
             await Share.share({
                 message: `${title} — ${item.links.html}`,
                 url: item.links.html,
                 title,
             });
-        } catch (e) {
-            // usuário cancelou ou ocorreu erro; ignorar
+        } catch {
+            // cancelado/erro -> ignorar
         }
     };
 
@@ -120,7 +140,12 @@ const PhotoItem: React.FC<{ item: UnsplashPhoto }> = ({ item }) => {
             onLongPress={() => Linking.openURL(item.links.html)}
             style={styles.card}
             accessibilityRole="button"
-            accessibilityLabel={(item.alt_description || item.description || 'Foto no Unsplash') + ' — tocar para partilhar, manter premido para abrir'}
+            accessibilityLabel={
+                (item.alt_description ||
+                    item.description ||
+                    'Foto no Unsplash') +
+                ' — tocar para partilhar, manter premido para abrir'
+            }
         >
             <Image
                 source={{ uri: item.urls.small }}
@@ -139,8 +164,8 @@ const PhotoItem: React.FC<{ item: UnsplashPhoto }> = ({ item }) => {
     );
 };
 
-// Debounce utility
-function useDebounced<T>(value: T, delayMs = 400) {
+// Debounce hook
+function useDebounced<T>(value: T, delayMs = 450) {
     const [debounced, setDebounced] = useState(value);
     useEffect(() => {
         const h = setTimeout(() => setDebounced(value), delayMs);
@@ -158,8 +183,6 @@ const SearchScreen: React.FC = () => {
     const abortRef = useRef<AbortController | null>(null);
 
     const doSearch = useCallback(async (q: string) => {
-        // @ts-ignore
-
         if (!q.trim()) {
             setResults([]);
             setError(null);
@@ -176,8 +199,8 @@ const SearchScreen: React.FC = () => {
             const photos = await searchUnsplash(q, ctrl.signal);
             setResults(photos);
         } catch (e: any) {
-            if (e.name === 'AbortError') return;
-            setError(e.message || 'Erro ao pesquisar');
+            if (e?.name === 'AbortError') return;
+            setError(e?.message || 'Erro ao pesquisar');
         } finally {
             setLoading(false);
         }
@@ -189,12 +212,19 @@ const SearchScreen: React.FC = () => {
 
     const keyExtractor = useCallback((item: UnsplashPhoto) => item.id, []);
 
-    const header = useMemo(() => (
-        <View style={styles.header}>
-            <Text style={styles.screenTitle}>Unsplash Search</Text>
-            <SearchBar value={query} onChangeText={setQuery} onClear={() => setQuery('')} />
-        </View>
-    ), [query]);
+    const header = useMemo(
+        () => (
+            <View style={styles.header}>
+                <Text style={styles.screenTitle}>Unsplash Search</Text>
+                <SearchBar
+                    value={query}
+                    onChangeText={setQuery}
+                    onClear={() => setQuery('')}
+                />
+            </View>
+        ),
+        [query]
+    );
 
     return (
         <SafeAreaProvider style={styles.safe}>
@@ -213,10 +243,14 @@ const SearchScreen: React.FC = () => {
                 <FlatList
                     data={results}
                     keyExtractor={keyExtractor}
-                    contentContainerStyle={results.length === 0 ? styles.emptyContainer : styles.listContent}
+                    contentContainerStyle={
+                        results.length === 0 ? styles.emptyContainer : styles.listContent
+                    }
                     renderItem={({ item }) => <PhotoItem item={item} />}
                     ListEmptyComponent={() => (
-                        <Text style={styles.emptyTxt}>Comece a escrever para pesquisar imagens.</Text>
+                        <Text style={styles.emptyTxt}>
+                            Comece a escrever para pesquisar imagens.
+                        </Text>
                     )}
                 />
             )}
@@ -236,8 +270,8 @@ const styles = StyleSheet.create({
         paddingHorizontal: 16,
         paddingTop: 18,
         paddingBottom: 16,
-        minHeight: 170,           // aumenta conforme necessário
-       justifyContent: 'flex-end'
+        minHeight: 170,
+        justifyContent: 'flex-end',
     },
     screenTitle: {
         color: 'white',
@@ -257,7 +291,6 @@ const styles = StyleSheet.create({
         paddingVertical: 12,
         color: '#E5E7EB',
         fontSize: 16,
-
     },
     clearBtn: {
         position: 'absolute',

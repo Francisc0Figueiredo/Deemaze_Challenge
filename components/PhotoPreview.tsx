@@ -18,7 +18,6 @@ const PhotoPreview = ({
     const [savedPath, setSavedPath] = useState<string | null>(null);
     const [isBusy, setIsBusy] = useState(false);
 
-    // Guarda uma cópia persistente em documentDirectory/assets/...
     useEffect(() => {
         const savePhoto = async () => {
             try {
@@ -116,7 +115,6 @@ const PhotoPreview = ({
                 />
             </View>
 
-            {/* Botões: X à esquerda, seta à direita, sem caixas */}
             <View style={styles.buttonRow}>
                 <TouchableOpacity
                     style={styles.actionBtn}
@@ -168,8 +166,8 @@ const styles = StyleSheet.create({
         paddingHorizontal: 16,
         paddingTop: 8,
         paddingBottom: 12,
-        minHeight: 105,          // aumenta a área do topo
-        justifyContent: 'flex-end', // empurra a barra para baixo
+        minHeight: 105,
+        justifyContent: 'flex-end',
     },
     searchContainer: {
         flexDirection: 'row',
@@ -188,7 +186,7 @@ const styles = StyleSheet.create({
         flexShrink: 1,
     },
 
-    /* Foto mais baixa */
+
     box: {
         borderRadius: 15,
         padding: 1,
@@ -196,7 +194,7 @@ const styles = StyleSheet.create({
         backgroundColor: 'darkgray',
         justifyContent: 'center',
         alignItems: 'center',
-        height: '62%',          // ↓ menos altura que antes (ex: 70%)
+        height: '62%',
         alignSelf: 'center',
     },
     previewContainer: {
@@ -205,19 +203,19 @@ const styles = StyleSheet.create({
         borderRadius: 15,
     },
 
-    /* Botões inferior — mais afastados, transparentes */
+
     buttonRow: {
         marginTop: '5%',
         flexDirection: 'row',
-        justifyContent: 'space-between', // extremos
+        justifyContent: 'space-between',
         alignItems: 'center',
         width: '100%',
-        paddingHorizontal: 36,           // maior afastamento lateral
+        paddingHorizontal: 36,
     },
     actionBtn: {
-        backgroundColor: 'transparent',  // sem caixa cinzenta
+        backgroundColor: 'transparent',
         borderRadius: 12,
-        paddingVertical: 6,              // apenas algum toque para hit area
+        paddingVertical: 6,
         paddingHorizontal: 6,
         alignItems: 'center',
         justifyContent: 'center',
