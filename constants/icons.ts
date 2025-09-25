@@ -8,3 +8,4 @@ export const icons = {
     rotate,
     outline,
     circle,
+}

@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Image, View, TouchableOpacity, Alert } from 'react-native';
+import { StyleSheet, Image, View, TouchableOpacity, Alert, Pressable, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Fontisto } from '@expo/vector-icons';
+import { AntDesign } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { CameraCapturedPicture } from 'expo-camera';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
@@ -13,6 +14,7 @@ const PhotoPreview = ({
     photo: CameraCapturedPicture;
     handleRetakePhoto: () => void;
 }) => {
+    const router = useRouter();
     const [savedPath, setSavedPath] = useState<string | null>(null);
     const [isBusy, setIsBusy] = useState(false);
 
@@ -42,7 +44,6 @@ const PhotoPreview = ({
         savePhoto();
     }, [photo]);
 
-    // Apaga a foto atual (cópia + original) de forma idempotente
     const cleanupPhotoFiles = async () => {
         try {
             const toDelete = new Set<string>();
@@ -53,11 +54,8 @@ const PhotoPreview = ({
                 [...toDelete].map(async (p) => {
                     try {
                         const info = await FileSystem.getInfoAsync(p);
-                        if (info.exists) {
-                            await FileSystem.deleteAsync(p, { idempotent: true });
-                        }
+                        if (info.exists) await FileSystem.deleteAsync(p, { idempotent: true });
                     } catch (err) {
-                        // loga mas não bloqueia o resto
                         console.warn('Falha ao apagar:', p, err);
                     }
                 })
@@ -69,7 +67,6 @@ const PhotoPreview = ({
         }
     };
 
-    // Partilha e, no fim, apaga e volta a tirar
     const onSharePress = async () => {
         if (isBusy) return;
         setIsBusy(true);
@@ -79,20 +76,17 @@ const PhotoPreview = ({
                 Alert.alert('Sem ficheiro', 'Não foi possível localizar a foto.');
                 return;
             }
-
             const available = await Sharing.isAvailableAsync();
             if (!available) {
                 Alert.alert('Partilha indisponível', 'Este dispositivo não suporta partilha.');
                 return;
             }
-
             await Sharing.shareAsync(path);
         } catch (error) {
             console.error('Erro ao compartilhar:', error);
         } finally {
             await cleanupPhotoFiles();
             setIsBusy(false);
-            // regressa ao fluxo de captura
             handleRetakePhoto();
         }
     };
@@ -110,36 +104,56 @@ const PhotoPreview = ({
 
     return (
         <SafeAreaView style={styles.container}>
+            {/* Barra de pesquisa mais abaixo */}
+            <View style={styles.header}>
+                <SearchBarLauncher onPress={() => router.push('/(tabs)/search')} />
+            </View>
+
             <View style={styles.box}>
                 <Image
                     style={styles.previewContainer}
-                    source={{
-                        // continuas a mostrar via base64; se preferires, podes trocar por savedPath ?? photo.uri
-                        uri: 'data:image/jpg;base64,' + photo.base64,
-                    }}
+                    source={{ uri: 'data:image/jpg;base64,' + photo.base64 }}
                 />
             </View>
 
-            <View style={styles.buttonContainer}>
+            {/* Botões: X à esquerda, seta à direita, sem caixas */}
+            <View style={styles.buttonRow}>
                 <TouchableOpacity
-                    style={[styles.button, isBusy && { opacity: 0.6 }]}
-                    onPress={onSharePress}
-                    accessibilityLabel="Partilhar"
+                    style={styles.actionBtn}
+                    onPress={onRetakePress}
+                    accessibilityLabel="Fechar e voltar a tirar"
                     disabled={isBusy}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                    <Fontisto name="paper-plane" size={36} color="white" />
+                    <AntDesign name="close" size={36} color="white" />
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                    style={[styles.button, { marginLeft: 12 }, isBusy && { opacity: 0.6 }]}
-                    onPress={onRetakePress}
-                    accessibilityLabel="Repetir"
+                    style={styles.actionBtn}
+                    onPress={onSharePress}
+                    accessibilityLabel="Partilhar foto"
                     disabled={isBusy}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                    <Fontisto name="trash" size={36} color="white" />
+                    <AntDesign name="send" size={36} color="white" />
                 </TouchableOpacity>
             </View>
         </SafeAreaView>
+    );
+};
+
+const SearchBarLauncher = ({ onPress }: { onPress: () => void }) => {
+    return (
+        <Pressable
+            onPress={onPress}
+            style={styles.searchContainer}
+            accessibilityRole="button"
+            accessibilityLabel="Pesquisar imagens — tocar para abrir a pesquisa"
+        >
+            <Text style={styles.searchPlaceholder} numberOfLines={1}>
+                Pesquisar imagens…
+            </Text>
+        </Pressable>
     );
 };
 
@@ -147,9 +161,34 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: 'black',
-        alignItems: 'center',
-        justifyContent: 'center',
     },
+
+    /* Header + Search (mais baixo) */
+    header: {
+        paddingHorizontal: 16,
+        paddingTop: 8,
+        paddingBottom: 12,
+        minHeight: 105,          // aumenta a área do topo
+        justifyContent: 'flex-end', // empurra a barra para baixo
+    },
+    searchContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        backgroundColor: '#11161C',
+        borderRadius: 12,
+        borderWidth: 1,
+        borderColor: '#1F2937',
+        paddingHorizontal: 14,
+        paddingVertical: 12,
+    },
+    searchPlaceholder: {
+        color: '#9AA0A6',
+        fontSize: 16,
+        flexShrink: 1,
+    },
+
+    /* Foto mais baixa */
     box: {
         borderRadius: 15,
         padding: 1,
@@ -157,25 +196,32 @@ const styles = StyleSheet.create({
         backgroundColor: 'darkgray',
         justifyContent: 'center',
         alignItems: 'center',
-        height: '75%',
+        height: '62%',          // ↓ menos altura que antes (ex: 70%)
+        alignSelf: 'center',
     },
     previewContainer: {
         width: '100%',
         height: '100%',
         borderRadius: 15,
     },
-    buttonContainer: {
-        marginTop: '4%',
+
+    /* Botões inferior — mais afastados, transparentes */
+    buttonRow: {
+        marginTop: '5%',
         flexDirection: 'row',
-        justifyContent: 'center',
+        justifyContent: 'space-between', // extremos
+        alignItems: 'center',
         width: '100%',
+        paddingHorizontal: 36,           // maior afastamento lateral
     },
-    button: {
-        backgroundColor: 'gray',
-        borderRadius: 15,
-        padding: 10,
+    actionBtn: {
+        backgroundColor: 'transparent',  // sem caixa cinzenta
+        borderRadius: 12,
+        paddingVertical: 6,              // apenas algum toque para hit area
+        paddingHorizontal: 6,
         alignItems: 'center',
         justifyContent: 'center',
+        minWidth: 44,
     },
 });
 
